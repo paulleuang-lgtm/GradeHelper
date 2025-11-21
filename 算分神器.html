@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>凑分大帝：绝望的算术炼金术师</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .container {
+            background: var(--card);
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #64748b;
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+            font-style: italic;
+        }
+
+        .control-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #475569;
+        }
+
+        input[type="number"], input[type="text"] {
+            padding: 10px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.1s, opacity 0.2s;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button.secondary {
+            background-color: #94a3b8;
+            margin-top: 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background-color: #f8fafc;
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+
+        .result-display {
+            margin-top: 20px;
+            padding: 15px;
+            background: #dbeafe;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            color: #1e40af;
+            display: none;
+        }
+        
+        .error-msg {
+            color: #ef4444;
+            text-align: center;
+            margin-top: 10px;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .item-row input {
+            width: 80px;
+            padding: 6px;
+        }
+
+        /* Magic Animation */
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+
+        .shaking {
+            animation: shake 0.5s;
+            animation-iteration-count: 1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="mainCard">
+    <h1>✨ 凑分大帝 ✨</h1>
+    <div class="subtitle">绝望的算术炼金术师 (Grade Fabricator 3000)</div>
+
+    <div class="control-panel">
+        <div class="input-group">
+            <label>最终目标总分 (Target)</label>
+            <input type="number" id="targetScore" placeholder="例如: 85" value="85">
+        </div>
+        <div class="input-group">
+            <label>需要几个评分要素? (Columns)</label>
+            <input type="number" id="colCount" placeholder="例如: 3" value="3">
+        </div>
+    </div>
+    <button onclick="setupTable()" class="secondary">Step 1: 生成评分项表格</button>
+
+    <div id="rulesSection" style="display:none; margin-top:20px;">
+        <hr style="border: 0; border-top: 1px dashed #ccc; margin: 20px 0;">
+        <h3>Step 2: 定义每一个评分要素的范围</h3>
+        <p style="font-size:0.8rem; color:#666;">比如：最小(8)，最大(20)</p>
+        
+        <table id="configTable">
+            <thead>
+                <tr>
+                    <th>评分要素</th>
+                    <th>最小值 (Min)</th>
+                    <th>最大值 (Max)</th>
+                    <th>计算结果</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                </tbody>
+        </table>
+
+        <div class="error-msg" id="errorMsg"></div>
+        <button onclick="calculateScores()" style="margin-top:20px;">Step 3: 施展炼金术 (开始凑分)</button>
+        
+        <div class="result-display" id="resultSum">
+            当前总和: 0
+        </div>
+    </div>
+</div>
+
+<script>
+    function setupTable() {
+        const count = parseInt(document.getElementById('colCount').value);
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = '';
+        
+        if(count < 1 || isNaN(count)) {
+            alert("能不能稍微认真点，至少得有1栏吧？");
+            return;
+        }
+
+        for(let i = 0; i < count; i++) {
+            const tr = document.createElement('tr');
+            tr.className = 'item-row';
+            tr.innerHTML = `
+                <td><input type="text" value="项目 ${i+1}" class="name-input"></td>
+                <td><input type="number" value="0" min="0" class="min-input"></td>
+                <td><input type="number" value="100" min="0" class="max-input"></td>
+                <td style="font-weight:bold; color:var(--primary);" class="result-cell">-</td>
+            `;
+            tbody.appendChild(tr);
+        }
+        
+        document.getElementById('rulesSection').style.display = 'block';
+    }
+
+    function calculateScores() {
+        const target = parseFloat(document.getElementById('targetScore').value);
+        const rows = document.querySelectorAll('.item-row');
+        const errorMsg = document.getElementById('errorMsg');
+        const resultSumDisplay = document.getElementById('resultSum');
+        
+        // 动画效果
+        document.getElementById('mainCard').classList.add('shaking');
+        setTimeout(() => document.getElementById('mainCard').classList.remove('shaking'), 500);
+
+        let items = [];
+        let currentSum = 0;
+        let minSum = 0;
+        let maxSum = 0;
+
+        // 1. 收集数据并做基础校验
+        for(let row of rows) {
+            let min = parseFloat(row.querySelector('.min-input').value) || 0;
+            let max = parseFloat(row.querySelector('.max-input').value) || 0;
+            
+            if (min > max) {
+                errorMsg.style.display = 'block';
+                errorMsg.innerText = "逻辑鬼才：最小值不能大于最大值！";
+                return;
+            }
+
+            items.push({
+                row: row,
+                min: min,
+                max: max,
+                current: min // 初始设为最小值
+            });
+            
+            minSum += min;
+            maxSum += max;
+            currentSum += min;
+        }
+
+        // 2. 宏观校验
+        if (target < minSum) {
+            errorMsg.style.display = 'block';
+            errorMsg.innerText = `目标分 ${target} 太低了！即使所有项都拿最低分也有 ${minSum} 分。`;
+            return;
+        }
+        if (target > maxSum) {
+            errorMsg.style.display = 'block';
+            errorMsg.innerText = `目标分 ${target} 太高了！即使所有项都拿满分也只有 ${maxSum} 分。`;
+            return;
+        }
+        
+        errorMsg.style.display = 'none';
+
+        // 3. 凑分算法 (随机分配剩余分数)
+        let remainder = target - minSum;
+        
+        // 为了防止死循环（虽然理论上不应该），加个计数器
+        let safetyCounter = 0;
+        
+        while (remainder > 0 && safetyCounter < 100000) {
+            // 随机选一个项目
+            let randomIndex = Math.floor(Math.random() * items.length);
+            let item = items[randomIndex];
+
+            // 检查该项目是否还有增长空间
+            // 这里我们假设步长为 1 (如果是整数)
+            // 如果需要小数，逻辑会复杂一点，目前版本针对整数评分
+            if (item.current < item.max) {
+                item.current += 1;
+                remainder -= 1;
+            }
+            
+            safetyCounter++;
+        }
+
+        // 4. 渲染结果
+        let finalTotal = 0;
+        items.forEach(item => {
+            // 简单的视觉效果，如果增加了分数，加粗显示
+            const cell = item.row.querySelector('.result-cell');
+            cell.innerText = item.current;
+            finalTotal += item.current;
+        });
+
+        resultSumDisplay.style.display = 'block';
+        resultSumDisplay.innerText = `凑分完成！当前各项总和: ${finalTotal}`;
+        
+        if(finalTotal !== target) {
+             resultSumDisplay.innerText += " (有误差，请检查是否设置了小数但步长只能为1)";
+        }
+    }
+</script>
+
+</body>
+</html>
